@@ -1,0 +1,17 @@
+.DS_Store
+node_modules/
+dist/
+.vercel/
+.netlify/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.aws/
+.codex/
+.agents/
+gui-test-screenshots/
+/services/photo-share/

@@ -1,0 +1,11 @@
+.git
+.env*
+.aws
+.codex
+.agents
+node_modules
+dist
+gui-test-screenshots
+tests
+services
+PROJECT_CONTEXT.md

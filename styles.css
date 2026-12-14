@@ -1,0 +1,283 @@
+:root {
+  --bg: #101014;
+  --ink: #f2f2f5;
+  --mono: "SF Mono", "Menlo", "Consolas", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#stage-wrap {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 12px;
+}
+
+/* 视频舞台：宽高比由 JS 按摄像头实际分辨率设置（--ar），保证特效与画面严格对齐。
+   高度预留 = 提示行 44 + 情绪选择栏 64 + 上下留白约 28 */
+#stage {
+  position: relative;
+  width: min(100%, calc((100vh - 136px) * var(--ar, 1.7778)));
+  aspect-ratio: var(--ar, 16 / 9);
+  background: #000;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+}
+
+#cam,
+#fx,
+#fx-back,
+#person {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 自拍镜像：视频与人物剪影画布翻转；特效 canvas 不翻转（坐标在 JS 里自行镜像） */
+#cam,
+#person { transform: scaleX(-1); object-fit: cover; }
+
+#fx,
+#fx-back,
+#person { pointer-events: none; }
+
+#hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  color: #d7ffd9;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  pointer-events: none;
+  white-space: pre-line;
+  max-width: 70%;
+}
+
+#hint {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+#hint code {
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* ---------- 底部情绪选择栏（首页与互动模式共用） ---------- */
+#mood-bar {
+  width: 100%;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  /* 窄屏溢出时横向滚动，不遮挡摄像头画面 */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.mood-bar-inner {
+  display: flex;
+  gap: 10px;
+  /* 空间足够时整体居中；窄屏溢出时自动退化为可滚动排列 */
+  margin: 0 auto;
+  padding: 0 14px;
+}
+
+.mood-entry {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 104px;
+  padding: 8px 18px;
+  font-family: var(--mono);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease,
+    background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mood-entry .mood-en {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.mood-entry .mood-zh {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+
+.mood-entry:hover {
+  transform: translateY(-2px);
+  border-color: var(--mc, #fff);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--mc, #fff) 25%, transparent);
+}
+
+.mood-entry:active { transform: translateY(0); }
+
+.mood-entry.active {
+  border-color: var(--mc, #fff);
+  background: color-mix(in srgb, var(--mc, #fff) 16%, rgba(255, 255, 255, 0.04));
+  box-shadow: 0 0 0 1px var(--mc, #fff) inset;
+}
+
+.mood-entry:focus-visible {
+  outline: 2px solid var(--mc, #fff);
+  outline-offset: 2px;
+}
+
+/* ---------- 互动模式界面：返回首页（左上角）+ 当前模式提示（右上角） ---------- */
+#back-home {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 5;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-family: var(--mono);
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(2px);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+#back-home:hover {
+  border-color: #d7ffd9;
+  background: rgba(0, 0, 0, 0.65);
+}
+
+#mode-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  padding: 7px 16px;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: var(--mc, var(--ink));
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--mc, rgba(255, 255, 255, 0.2));
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+/* 首页隐藏模式界面元素；互动模式下 HUD 下移给返回按钮让位 */
+body[data-view="home"] #back-home,
+body[data-view="home"] #mode-badge { display: none; }
+
+body[data-view="mode"] #hud { top: 54px; }
+
+/* ---------- 启动遮罩：请求权限 / 错误提示 ---------- */
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 8, 12, 0.86);
+  backdrop-filter: blur(4px);
+  z-index: 10;
+}
+
+#overlay.on { display: flex; }
+
+.ov-card {
+  text-align: center;
+  padding: 36px 44px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  max-width: 80%;
+}
+
+.ov-title {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.35em;
+  color: #9ad0d8;
+  margin-bottom: 14px;
+}
+
+#ov-msg {
+  font-size: 15px;
+  line-height: 1.8;
+  color: #e8e8ee;
+  white-space: pre-line;
+}
+
+#ov-msg small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+#ov-retry,
+#ov-copy {
+  margin-top: 18px;
+  padding: 8px 22px;
+  font-size: 14px;
+  color: #101014;
+  background: #d7ffd9;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+#ov-copy {
+  display: block;
+  margin: 14px auto 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e8e8ee;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 13px;
+}
+
+#ov-demo {
+  display: block;
+  margin-top: 16px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.45);
+}

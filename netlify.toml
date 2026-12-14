@@ -1,0 +1,16 @@
+[build]
+  command = "node scripts/build.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Permissions-Policy = "camera=(self), microphone=()"
+
+[[headers]]
+  for = "/vendor/mediapipe/wasm/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
